@@ -6,6 +6,7 @@ import de.zannagh.armorhider.client.api.AhRenderManagementApi;
 import de.zannagh.armorhider.client.common.IdentityCarrier;
 import de.zannagh.armorhider.client.common.RenderInterceptionResult;
 import de.zannagh.armorhider.client.common.RenderScope;
+import de.zannagh.armorhider.client.common.SlotModification;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -50,7 +51,8 @@ public class ArmorHiderElytraRenderer extends AbstractArmorHiderRenderer {
         // elytra geometry while actually elytra-flying — the wings are the flight indicator. Read the
         // config off the modification we just resolved (same instance) rather than resolving it again;
         // honour the "show elytra in flight" opt-out that main added.
-        if (carrier.ah$isPlayerFlying() && mod.config().elytraInFlight.getValue()) {
+        if (carrier.ah$isPlayerFlying() && mod.config().elytraInFlight.getValue()
+                && !SlotModification.isForcedHiddenArmorSlot(EquipmentSlot.CHEST)) {
             return RenderInterceptionResult.ignore();
         }
         //? if < 1.21.9 {

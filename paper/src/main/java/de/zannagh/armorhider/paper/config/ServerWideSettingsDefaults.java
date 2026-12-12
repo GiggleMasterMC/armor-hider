@@ -4,19 +4,19 @@ import com.google.gson.JsonObject;
 
 /**
  * Defaults and field names for the {@code ServerWideSettings} block, mirroring the mod's
- * {@code ServerWideSettings} config items. These four booleans are the only settings the server
- * ever inspects or mutates.
+ * {@code ServerWideSettings} config items.
  */
 public final class ServerWideSettingsDefaults {
 
     /** Schema version of the server-wide settings block ({@code CURRENT_CONFIG_VERSION}). */
-    public static final int CURRENT_CONFIG_VERSION = 2;
+    public static final int CURRENT_CONFIG_VERSION = 3;
 
     public static final String CONFIG_VERSION = "configVersion";
     public static final String ENABLE_COMBAT_DETECTION = "enableCombatDetection";
     public static final String FORCE_ARMOR_HIDER_OFF = "forceArmorHiderOff";
     public static final String DISABLE_ON_INVISIBILITY = "disableArmorHiderOnInvisibilityGlobally";
     public static final String ALLOW_INDIVIDUAL_CONFIGURATIONS = "allowIndividualPlayerConfigurations";
+    public static final String FORCE_HIDE_ARMOR = "forceHideArmor";
 
     private ServerWideSettingsDefaults() {
     }
@@ -29,6 +29,7 @@ public final class ServerWideSettingsDefaults {
         settings.addProperty(FORCE_ARMOR_HIDER_OFF, false);
         settings.addProperty(DISABLE_ON_INVISIBILITY, false);
         settings.addProperty(ALLOW_INDIVIDUAL_CONFIGURATIONS, true);
+        settings.addProperty(FORCE_HIDE_ARMOR, false);
         return settings;
     }
 
@@ -47,6 +48,8 @@ public final class ServerWideSettingsDefaults {
             }
         }
         settings.addProperty(CONFIG_VERSION, CURRENT_CONFIG_VERSION);
+        // The relay cannot require a compatible client during configuration.
+        settings.addProperty(FORCE_HIDE_ARMOR, false);
         return settings;
     }
 

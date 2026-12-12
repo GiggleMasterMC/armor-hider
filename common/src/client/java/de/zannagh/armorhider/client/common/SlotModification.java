@@ -167,15 +167,18 @@ public record SlotModification(
         return of(config, slot, null);
     }
 
+    public static boolean isForcedHiddenArmorSlot(EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD, CHEST, LEGS, FEET -> ArmorHiderClient.CLIENT_CONFIG_MANAGER.isArmorHiddenByServer();
+            default -> false;
+        };
+    }
+
     /**
      * @param liveName the player's current display name if the caller knows it, else {@code null} to
      *                 fall back to the name stored on the config.
      */
     private static SlotModification of(PlayerConfig config, EquipmentSlot slot, @Nullable String liveName) {
-
-        if (shouldUseVanilla(config)) {
-            return empty(slot);
-        }
 
         // Combat state is keyed by the display name the combat event was registered under
         // (AhCombatApiImpl -> PlayerNameUtil#getPlayerName), which is the player's *live* name. The
@@ -188,6 +191,13 @@ public record SlotModification(
         String resolvedName = liveName != null && !liveName.isBlank()
                 ? liveName
                 : config.playerName.getValue();
+
+        if (!resolvedName.isBlank() && isForcedHiddenArmorSlot(slot)) {
+            return new SlotModification(slot, true, true, true, 0.0, resolvedName, config, ItemInfo.empty());
+        }
+        if (shouldUseVanilla(config)) {
+            return empty(slot);
+        }
 
         // ArmorHiderRenderApi rules are deliberately NOT applied here. This record is cached by
         // PlayerMixin and invalidated only on equip / config change, so folding a time-varying
@@ -278,6 +288,9 @@ public record SlotModification(
     public SlotModification addItemInformation(@Nullable ItemStack item) {
         ItemStack resolvedItem = item != null ? item : ItemStack.EMPTY;
         ItemInfo resolvedItemInfo = new ItemInfo(resolvedItem);
+        if (!isEmpty() && isForcedHiddenArmorSlot(slot)) {
+            return rebuild(0.0, true, resolvedItemInfo);
+        }
         // Skipped when this modification is empty: an empty modification carries the shared config held by
         // EMPTY_BY_SLOT, and discoverItem() would mutate (and grow without bound) an instance that is
         // shared across every scope miss. Before the empties were shared this wrote into a per-call throwaway config that was

@@ -275,6 +275,7 @@ public class AhPlayerConfigApiImpl implements ArmorHiderPlayerConfigApi, Configu
         if (serverConfiguration == null) {
             return;
         }
+        serverWideSettings.forceHideArmor = serverConfiguration.serverWideSettings.forceHideArmor;
         serverConfiguration.serverWideSettings = serverWideSettings;
         ArmorHider.LOGGER.debug("Sending server-wide settings to server...");
         CommunicationManager.sendToServer(AhPackets.SERVER_WIDE_SETTINGS, serverWideSettings);

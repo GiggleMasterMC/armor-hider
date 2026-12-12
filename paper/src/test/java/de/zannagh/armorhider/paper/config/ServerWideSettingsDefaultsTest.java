@@ -26,7 +26,8 @@ class ServerWideSettingsDefaultsTest {
         assertFalse(settings.get(ServerWideSettingsDefaults.FORCE_ARMOR_HIDER_OFF).getAsBoolean());
         assertFalse(settings.get(ServerWideSettingsDefaults.DISABLE_ON_INVISIBILITY).getAsBoolean());
         assertTrue(settings.get(ServerWideSettingsDefaults.ALLOW_INDIVIDUAL_CONFIGURATIONS).getAsBoolean());
-        assertEquals(5, settings.size(), "exactly the five documented keys");
+        assertFalse(settings.get(ServerWideSettingsDefaults.FORCE_HIDE_ARMOR).getAsBoolean());
+        assertEquals(6, settings.size(), "exactly the six documented keys");
     }
 
     @Test
@@ -50,6 +51,16 @@ class ServerWideSettingsDefaultsTest {
         assertTrue(filled.has(ServerWideSettingsDefaults.ENABLE_COMBAT_DETECTION));
         assertTrue(filled.has(ServerWideSettingsDefaults.DISABLE_ON_INVISIBILITY));
         assertTrue(filled.has(ServerWideSettingsDefaults.ALLOW_INDIVIDUAL_CONFIGURATIONS));
+    }
+
+    @Test
+    @DisplayName("the relay cannot opt into the mandatory Fabric client policy")
+    void doesNotActivateForcedArmorPolicy() {
+        JsonObject settings = ServerWideSettingsDefaults.create();
+        settings.addProperty(ServerWideSettingsDefaults.FORCE_HIDE_ARMOR, true);
+
+        assertFalse(ServerWideSettingsDefaults.fillMissing(settings)
+                .get(ServerWideSettingsDefaults.FORCE_HIDE_ARMOR).getAsBoolean());
     }
 
     @Test

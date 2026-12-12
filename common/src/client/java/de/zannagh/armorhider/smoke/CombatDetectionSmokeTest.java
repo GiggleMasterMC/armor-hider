@@ -5,6 +5,7 @@ import de.zannagh.armorhider.ArmorHider;
 import de.zannagh.armorhider.api.ArmorHiderApi;
 import de.zannagh.armorhider.client.ArmorHiderClient;
 import de.zannagh.armorhider.client.common.SlotModification;
+import de.zannagh.armorhider.server.ServerConfiguration;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -124,7 +125,8 @@ public final class CombatDetectionSmokeTest implements FabricClientGameTest {
                                 + " restore hidden armor, so a hidden piece stays invisible during combat");
             }
 
-            ArmorHider.LOGGER.info("[smoke/fcgt] Combat detection checks passed");
+            context.runOnClient(client -> assertForcedArmorPolicy());
+            ArmorHider.LOGGER.info("[smoke/fcgt] Combat detection and forced armor policy checks passed");
         }
     }
 
@@ -135,6 +137,34 @@ public final class CombatDetectionSmokeTest implements FabricClientGameTest {
                 ? client.player.getItemBySlot(EquipmentSlot.CHEST)
                 : ItemStack.EMPTY;
         return SlotModification.of(name, EquipmentSlot.CHEST, chest);
+    }
+
+    private static void assertForcedArmorPolicy() {
+        var manager = ArmorHiderClient.CLIENT_CONFIG_MANAGER;
+        var previous = manager.getServerConfig();
+        var server = new ServerConfiguration();
+        server.serverWideSettings.forceHideArmor = true;
+        server.serverWideSettings.forceArmorHiderOff.setValue(true);
+        manager.setServerConfig(server);
+        try {
+            if (!resolveChest().shouldHide()) {
+                throw new IllegalStateException("The server policy must hide armor while in combat, even if Armor Hider is disabled");
+            }
+            String name = "PlayerWithoutSyncedSettings";
+            if (!SlotModification.of(name, EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET)).shouldHide()
+                    || !SlotModification.of(name, EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA)).shouldHide()) {
+                throw new IllegalStateException("The server policy must hide equipment without a synced player config");
+            }
+            if (SlotModification.of(name, EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD)).shouldHide()) {
+                throw new IllegalStateException("The server armor policy must leave offhand items alone");
+            }
+        } finally {
+            if (previous == null) {
+                manager.clearServerConfig();
+            } else {
+                manager.setServerConfig(previous);
+            }
+        }
     }
 
     private static boolean isInCombat() {

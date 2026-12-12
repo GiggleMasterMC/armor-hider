@@ -439,6 +439,12 @@ public interface ArmorHiderPlayerConfigApi {
         return isLocalArmorHiderDisabledEffective();
     }
 
+    /** Whether the connected server forces worn player equipment to be hidden. */
+    default boolean isArmorHiddenByServer() {
+        var server = getServerConfig();
+        return server != null && server.serverWideSettings.forceHideArmor;
+    }
+
     /**
      * Whether combat detection should be applied to the given config.
      *

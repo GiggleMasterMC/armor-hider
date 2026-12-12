@@ -260,7 +260,8 @@ public final class AhRenderStateImpl {
     }
 
     public static boolean shouldEnforceVanillaRendering(@Nullable String playerName) {
-        if (ArmorHiderClient.CLIENT_CONFIG_MANAGER.isArmorHiderGloballyDisabled()) {
+        if (ArmorHiderClient.CLIENT_CONFIG_MANAGER.isArmorHiddenByServer()
+                || ArmorHiderClient.CLIENT_CONFIG_MANAGER.isArmorHiderGloballyDisabled()) {
             return false;
         }
         if (playerName == null || playerName.isBlank()) {

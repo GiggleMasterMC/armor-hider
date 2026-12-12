@@ -108,15 +108,15 @@ public abstract class AbstractArmorHiderRenderer implements AhRenderer {
      * modification API so {@link #getRenderModificationApi()} reflects the latest interception.
      */
     protected SlotModification resolveModification(@NonNull IdentityCarrier carrier, @Nullable EquipmentSlot slot, @Nullable ItemStack stack) {
-        if (shouldBeConditionallySuppressed(getTargetScope(), carrier)) {
-            return setEmptyModification();
-        }
-
         if (carrier.armorHider$playerName() == null) {
             return setEmptyModification();
         }
         var equipmentInfo = new EquippableInformation(carrier, slot, stack);
         if (!equipmentInfo.isValid()) {
+            return setEmptyModification();
+        }
+        if (!SlotModification.isForcedHiddenArmorSlot(equipmentInfo.getSlot())
+                && shouldBeConditionallySuppressed(getTargetScope(), carrier)) {
             return setEmptyModification();
         }
 

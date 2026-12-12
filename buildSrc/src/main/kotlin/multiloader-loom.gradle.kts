@@ -2,6 +2,7 @@ val isDeobf = extra.has("loom.deobf") && extra.get("loom.deobf") as Boolean
 val sc = project.stonecutterBuild
 val branch = sc.branch.id
 val mcVersion = sc.current.project.substringAfter('-')
+val requiresArmorPolicyNetworking = branch == "fabric" && mcVersion == "26.3"
 
 // ── Base setup ──
 if (branch == "common") {
@@ -89,6 +90,7 @@ with(sc) {
     // Fabric variants that pin `fabricapi.semver` so the FCGT module classpath wiring,
     // entrypoint, run task and stonecutter-gated test class line up consistently.
     constants["fcgt"] = hasProperty("fabricapi.semver") && current.project.contains("fabric")
+    constants["armor_policy_networking"] = requiresArmorPolicyNetworking
 }
 
 // ── Common branch ──
@@ -369,6 +371,9 @@ if (branch == "fabric") {
         if (hasProperty("fabricapi.semver")) {
             val fabricApiSemver = findProperty("fabricapi.semver")!!.toString()
             val fabricApi = project.extensions.getByType(net.fabricmc.loom.api.fabricapi.FabricApiExtension::class.java)
+            if (requiresArmorPolicyNetworking) {
+                add("implementation", fabricApi.module("fabric-networking-api-v1", fabricApiSemver))
+            }
             val fcgtModule = fabricApi.module("fabric-client-gametest-api-v1", fabricApiSemver)
             val compileDep = if (isDeobf) "clientCompileOnly" else "modClientCompileOnly"
             add(compileDep, fcgtModule)
@@ -526,6 +531,7 @@ if (branch == "fabric") {
         "fabric_minecraft_version" to (findProperty("fabric.minecraft_version_range")?.toString() ?: error("No Fabric version range")),
         "accesswidener" to (findProperty("accesswidener.version")?.toString() ?: "current"),
         "fabricloader_min" to fabricLoaderMin,
+        "armor_policy_dependency" to if (requiresArmorPolicyNetworking) ",\n    \"fabric-networking-api-v1\": \"*\"" else "",
         "fcgt_entries" to fcgtEntries
     )
 

@@ -80,6 +80,33 @@ class ServerConfigStoreTest {
     }
 
     @Test
+    @DisplayName("the world-file armor policy is preserved across older config migration")
+    void migratesForcedArmorPolicy() throws Exception {
+        assertFalse(ServerConfiguration.deserialize("""
+                {"playerConfigs": {}, "serverWideSettings": {"configVersion": 2}}
+                """).serverWideSettings.forceHideArmor);
+        var settings = ServerConfiguration.deserialize("""
+                {"playerConfigs": {}, "serverWideSettings": {"configVersion": 2, "forceHideArmor": true}}
+                """).serverWideSettings;
+        assertTrue(settings.forceHideArmor);
+        assertEquals(ServerWideSettings.CURRENT_CONFIG_VERSION, settings.configVersion);
+    }
+
+    @Test
+    @DisplayName("admin packets cannot enable or disable the world-file armor policy")
+    void adminUpdatesDoNotChangeForcedArmorPolicy() {
+        ServerConfigStore store = emptyStore();
+        var incoming = new ServerWideSettings(false, true, true, false);
+        incoming.forceHideArmor = true;
+        assertTrue(store.applyServerWideSettings(incoming));
+        assertFalse(store.getConfig().serverWideSettings.forceHideArmor);
+
+        store.getConfig().serverWideSettings.forceHideArmor = true;
+        assertTrue(store.applyServerWideSettings(new ServerWideSettings(true, false, false, true)));
+        assertTrue(store.getConfig().serverWideSettings.forceHideArmor);
+    }
+
+    @Test
     @DisplayName("put indexes a config by uuid and by name")
     void putIndexesByIdAndName() {
         ServerConfigStore store = emptyStore();

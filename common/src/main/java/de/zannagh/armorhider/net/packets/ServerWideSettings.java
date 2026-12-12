@@ -26,13 +26,14 @@ import org.jspecify.annotations.NonNull;
 public class ServerWideSettings implements ConfigurationSource<ServerWideSettings> {
 
     /** The current config schema version. */
-    public static final int CURRENT_CONFIG_VERSION = 2;
+    public static final int CURRENT_CONFIG_VERSION = 3;
 
     /**
      * <ul>
      * <li>0 = pre-versioning format (initial v4 ServerConfiguration shape - only enableCombatDetection + forceArmorHiderOff)</li>
      * <li>1 = added disableArmorHiderOnInvisibilityGlobally</li>
      * <li>2 = added allowIndividualPlayerConfigurations</li>
+     * <li>3 = added forceHideArmor</li>
      * </ul>
      */
     @SerializedName(value = "configVersion")
@@ -94,6 +95,10 @@ public class ServerWideSettings implements ConfigurationSource<ServerWideSetting
     @NonNull
     public AllowIndividualPlayerConfigurations allowIndividualPlayerConfigurations;
 
+    /** Set in the world config by the server owner. Client settings packets cannot modify it. */
+    @SerializedName(value = "forceHideArmor")
+    public boolean forceHideArmor;
+
     private transient boolean hasChangedFromSerializedContent = false;
 
     public ServerWideSettings() {
@@ -133,6 +138,7 @@ public class ServerWideSettings implements ConfigurationSource<ServerWideSetting
         fresh.forceArmorHiderOff.setValue(old.forceArmorHiderOff.getValue());
         fresh.disableArmorHiderOnInvisibilityGlobally.setValue(old.disableArmorHiderOnInvisibilityGlobally.getValue());
         fresh.allowIndividualPlayerConfigurations.setValue(old.allowIndividualPlayerConfigurations.getValue());
+        fresh.forceHideArmor = old.forceHideArmor;
         fresh.setHasChangedFromSerializedContent();
         return fresh;
     }
