@@ -16,6 +16,7 @@ public class ServerConfigFileProvider implements ConfigurationProvider<ServerCon
     public ServerConfigFileProvider(Path file) {
         this.file = file;
         CURRENT = load();
+        applyPendingForceHideArmor();
     }
 
     @Override
@@ -53,14 +54,37 @@ public class ServerConfigFileProvider implements ConfigurationProvider<ServerCon
 
     @Override
     public void saveCurrent() {
+        writeCurrent();
+    }
+
+    private boolean writeCurrent() {
         try {
             Files.createDirectories(file.getParent());
             try (Writer w = Files.newBufferedWriter(file)) {
                 ArmorHider.GSON.toJson(CURRENT, ServerConfiguration.class, w);
                 ArmorHider.LOGGER.debug("Saved server config.");
             }
+            return true;
         } catch (Exception e) {
             ArmorHider.LOGGER.error("Server config save failed", e);
+            return false;
+        }
+    }
+
+    private void applyPendingForceHideArmor() {
+        // Read the latest world config first so the previous server can still save player settings at shutdown
+        Path request = file.resolveSibling("armor-hider.force-hide-on-start");
+        if (!Files.isRegularFile(request)) {
+            return;
+        }
+        CURRENT.serverWideSettings.forceHideArmor = true;
+        if (writeCurrent()) {
+            try {
+                Files.delete(request);
+                ArmorHider.LOGGER.info("Enabled forced armor hiding from the pending startup rule");
+            } catch (IOException e) {
+                ArmorHider.LOGGER.warn("Could not remove the pending armor rule at {}", request, e);
+            }
         }
     }
 
